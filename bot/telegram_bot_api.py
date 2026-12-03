@@ -33,7 +33,10 @@ def send_video_note(**params):
 
 
 def answer_callback_query(**params):
-    return api_request("answerCallbackQuery", **params)
+    try:
+        return api_request("answerCallbackQuery", **params)
+    except Exception:
+        pass
 
 
 def edit_message_reply_markup(**params):
@@ -41,4 +44,7 @@ def edit_message_reply_markup(**params):
 
 
 def delete_message(**params):
-    return api_request("deleteMessage", **params)
+    try:
+        return api_request("deleteMessage", **params)
+    except Exception:
+        pass

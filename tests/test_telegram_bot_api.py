@@ -2,6 +2,7 @@ import json
 import os
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 from urllib.parse import parse_qs
 
 os.environ.setdefault("TELEGRAM_TOKEN", "test-token")
@@ -92,6 +93,50 @@ class TestTelegramBotAPI(unittest.TestCase):
         telegram_bot_api.answer_callback_query(
             callback_query_id="callback-1",
         )
+
+        request.assert_called_once_with(
+            "answerCallbackQuery",
+            callback_query_id="callback-1",
+        )
+
+    @patch("bot.telegram_bot_api.api_request")
+    def test_delete_message_error(self, request):
+        request.side_effect = HTTPError(
+            url="https://test-api.example",
+            code=400,
+            msg="Message to delete not found",
+            hdrs=None,
+            fp=None,
+        )
+
+        result = telegram_bot_api.delete_message(
+            chat_id=123,
+            message_id=10,
+        )
+
+        self.assertIsNone(result)
+
+        request.assert_called_once_with(
+            "deleteMessage",
+            chat_id=123,
+            message_id=10,
+        )
+
+    @patch("bot.telegram_bot_api.api_request")
+    def test_answer_callback_query_error(self, request):
+        request.side_effect = HTTPError(
+            url="https://test-api.example",
+            code=400,
+            msg="Query is too old",
+            hdrs=None,
+            fp=None,
+        )
+
+        result = telegram_bot_api.answer_callback_query(
+            callback_query_id="callback-1",
+        )
+
+        self.assertIsNone(result)
 
         request.assert_called_once_with(
             "answerCallbackQuery",
