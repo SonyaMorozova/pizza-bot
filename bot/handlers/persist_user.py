@@ -9,7 +9,7 @@ class PersistUser(Handler):
     def can_handle(self, update: dict, state: dict) -> bool:
         return True
 
-    def handle(self, update: dict, state: dict) -> HandlerStatus:
+    async def handle(self, update: dict, state: dict) -> HandlerStatus:
         user = user_from_update(update)
 
         if user is not None:
