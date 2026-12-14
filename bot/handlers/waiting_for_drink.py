@@ -20,7 +20,7 @@ class WaitingForDrink(Handler):
 
         return cq.get("data") in _VALID and cq.get("message") is not None
 
-    def handle(self, update: dict, state: dict) -> HandlerStatus:
+    async def handle(self, update: dict, state: dict) -> HandlerStatus:
         cq = update["callback_query"]
         chat_id = cq["message"]["chat"]["id"]
         message_id = cq["message"]["message_id"]
@@ -32,18 +32,11 @@ class WaitingForDrink(Handler):
 
         self._storage.save_user_state(cq["from"]["id"], state)
 
-        telegram_bot_api.delete_message(
-            chat_id=chat_id,
+        await telegram_bot_api.respond_to_callback(
+            callback_query_id=cq["id"],
             message_id=message_id,
-        )
-
-        telegram_bot_api.send_message(
             chat_id=chat_id,
             text=pizza_menu.format_order_summary(state["order_content"]),
-        )
-
-        telegram_bot_api.answer_callback_query(
-            callback_query_id=cq["id"],
         )
 
         return HandlerStatus.STOP

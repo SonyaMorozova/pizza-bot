@@ -1,8 +1,5 @@
-import os
 import unittest
-from unittest.mock import Mock, patch
-
-os.environ.setdefault("TELEGRAM_TOKEN", "test-token")
+from unittest.mock import AsyncMock, Mock, patch
 
 from bot.handlers.start_command import StartCommand
 from bot.handlers.waiting_for_drink import WaitingForDrink
@@ -11,7 +8,7 @@ from bot.handlers.waiting_for_recipe import WaitingForRecipe
 from bot.storage import Storage, default_state
 
 
-class TestHandlers(unittest.TestCase):
+class TestHandlers(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.storage = Mock(spec=Storage)
         self.state = default_state()
@@ -29,8 +26,11 @@ class TestHandlers(unittest.TestCase):
             }
         }
 
-    @patch("bot.handlers.start_command.telegram_bot_api")
-    def test_start_command(self, api):
+    @patch(
+        "bot.handlers.start_command.telegram_bot_api.send_message",
+        new_callable=AsyncMock,
+    )
+    async def test_start_command(self, api):
         handler = StartCommand(self.storage)
 
         update = {
@@ -43,15 +43,18 @@ class TestHandlers(unittest.TestCase):
 
         self.assertTrue(handler.can_handle(update, self.state))
 
-        handler.handle(update, self.state)
+        await handler.handle(update, self.state)
 
         self.storage.save_user_state.assert_called_once_with(123, default_state())
 
-        api.send_message.assert_called_once()
+        api.assert_awaited_once()
         self.assertEqual(len(api.mock_calls), 1)
 
-    @patch("bot.handlers.start_command.telegram_bot_api")
-    def test_restart_order(self, api):
+    @patch(
+        "bot.handlers.start_command.telegram_bot_api.send_message",
+        new_callable=AsyncMock,
+    )
+    async def test_restart_order(self, api):
         handler = StartCommand(self.storage)
 
         self.state["current_state"] = "waiting_for_drink"
@@ -66,18 +69,21 @@ class TestHandlers(unittest.TestCase):
             }
         }
 
-        handler.handle(update, self.state)
+        await handler.handle(update, self.state)
 
         self.storage.save_user_state.assert_called_once_with(123, default_state())
 
-    @patch("bot.handlers.waiting_for_recipe.telegram_bot_api")
-    def test_choose_recipe(self, api):
+    @patch(
+        "bot.handlers.waiting_for_recipe.telegram_bot_api.respond_to_callback",
+        new_callable=AsyncMock,
+    )
+    async def test_choose_recipe(self, api):
         handler = WaitingForRecipe(self.storage)
         update = self.make_callback("pepperoni")
 
         self.assertTrue(handler.can_handle(update, self.state))
 
-        handler.handle(update, self.state)
+        await handler.handle(update, self.state)
 
         self.assertEqual(
             self.state["order_content"]["recipe"],
@@ -93,8 +99,11 @@ class TestHandlers(unittest.TestCase):
 
         self.assert_callback_calls(api)
 
-    @patch("bot.handlers.waiting_for_pizza_size.telegram_bot_api")
-    def test_choose_size(self, api):
+    @patch(
+        "bot.handlers.waiting_for_pizza_size.telegram_bot_api.respond_to_callback",
+        new_callable=AsyncMock,
+    )
+    async def test_choose_size(self, api):
         handler = WaitingForPizzaSize(self.storage)
 
         self.state["current_state"] = "waiting_for_pizza_size"
@@ -104,7 +113,7 @@ class TestHandlers(unittest.TestCase):
 
         self.assertTrue(handler.can_handle(update, self.state))
 
-        handler.handle(update, self.state)
+        await handler.handle(update, self.state)
 
         self.assertEqual(
             self.state["order_content"]["size"],
@@ -120,8 +129,11 @@ class TestHandlers(unittest.TestCase):
 
         self.assert_callback_calls(api)
 
-    @patch("bot.handlers.waiting_for_drink.telegram_bot_api")
-    def test_choose_drink(self, api):
+    @patch(
+        "bot.handlers.waiting_for_drink.telegram_bot_api.respond_to_callback",
+        new_callable=AsyncMock,
+    )
+    async def test_choose_drink(self, api):
         handler = WaitingForDrink(self.storage)
 
         self.state["current_state"] = "waiting_for_drink"
@@ -132,7 +144,7 @@ class TestHandlers(unittest.TestCase):
 
         self.assertTrue(handler.can_handle(update, self.state))
 
-        handler.handle(update, self.state)
+        await handler.handle(update, self.state)
 
         self.assertEqual(
             self.state["order_content"]["drink"],
@@ -148,19 +160,19 @@ class TestHandlers(unittest.TestCase):
 
         self.assert_callback_calls(api)
 
-        text = api.send_message.call_args.kwargs["text"]
+        text = api.call_args.kwargs["text"]
 
         self.assertIn("Пепперони", text)
         self.assertIn("Большая", text)
         self.assertIn("Без напитка", text)
 
-    def test_unknown_callback(self):
+    async def test_unknown_callback(self):
         handler = WaitingForRecipe(self.storage)
         update = self.make_callback("unknown")
 
         self.assertFalse(handler.can_handle(update, self.state))
 
-    def test_unknown_message(self):
+    async def test_unknown_message(self):
         handler = StartCommand(self.storage)
 
         update = {
@@ -174,23 +186,11 @@ class TestHandlers(unittest.TestCase):
         self.assertFalse(handler.can_handle(update, self.state))
 
     def assert_callback_calls(self, api):
-        api.delete_message.assert_called_once_with(
-            chat_id=456,
-            message_id=10,
-        )
-
-        api.send_message.assert_called_once()
-
-        self.assertEqual(
-            api.send_message.call_args.kwargs["chat_id"],
-            456,
-        )
-
-        api.answer_callback_query.assert_called_once_with(
-            callback_query_id="callback-1",
-        )
-
-        self.assertEqual(len(api.mock_calls), 3)
+        api.assert_awaited_once()
+        params = api.call_args.kwargs
+        self.assertEqual(params["chat_id"], 456)
+        self.assertEqual(params["message_id"], 10)
+        self.assertEqual(params["callback_query_id"], "callback-1")
 
 
 if __name__ == "__main__":

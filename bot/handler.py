@@ -13,5 +13,5 @@ class Handler(ABC):
         pass
 
     @abstractmethod
-    def handle(self, update: dict, state: dict) -> HandlerStatus:
+    async def handle(self, update: dict, state: dict) -> HandlerStatus:
         pass

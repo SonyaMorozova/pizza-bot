@@ -1,4 +1,4 @@
-from bot import pizza_menu, telegram_bot_api
+from bot import telegram_bot_api
 from bot.handler import Handler, HandlerStatus
 
 
@@ -9,13 +9,7 @@ class OrderFinished(Handler):
             and "callback_query" in update
         )
 
-    def handle(self, update: dict, state: dict) -> HandlerStatus:
+    async def handle(self, update: dict, state: dict) -> HandlerStatus:
         cq = update["callback_query"]
-        telegram_bot_api.answer_callback_query(callback_query_id=cq["id"])
-        message = cq.get("message")
-        if message is not None:
-            telegram_bot_api.send_message(
-                chat_id=message["chat"]["id"],
-                text=pizza_menu.MSG_ORDER_FINISHED_HINT,
-            )
+        await telegram_bot_api.answer_callback_query(callback_query_id=cq["id"])
         return HandlerStatus.STOP
