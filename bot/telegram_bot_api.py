@@ -8,9 +8,7 @@ from contextlib import asynccontextmanager
 import aiohttp
 
 TOKEN = os.environ.get("TELEGRAM_TOKEN")
-BASE_URL = os.environ.get(
-    "TELEGRAM_BASE_URL", "https://api.telegram.org"
-).rstrip("/")
+BASE_URL = os.environ.get("TELEGRAM_BASE_URL", "https://api.telegram.org").rstrip("/")
 
 _session: aiohttp.ClientSession | None = None
 logger = logging.getLogger(__name__)
@@ -26,9 +24,7 @@ async def session() -> AsyncGenerator[None, None]:
     connector = aiohttp.TCPConnector(limit=0)
     timeout = aiohttp.ClientTimeout(total=70)
 
-    async with aiohttp.ClientSession(
-        connector=connector, timeout=timeout
-    ) as client:
+    async with aiohttp.ClientSession(connector=connector, timeout=timeout) as client:
         _session = client
         try:
             yield
@@ -83,9 +79,7 @@ async def delete_message(**params):
         return None
 
 
-async def respond_to_callback(
-    *, callback_query_id, message_id, chat_id, **params
-):
+async def respond_to_callback(*, callback_query_id, message_id, chat_id, **params):
     results = await asyncio.gather(
         delete_message(chat_id=chat_id, message_id=message_id),
         send_message(chat_id=chat_id, **params),

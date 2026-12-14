@@ -42,13 +42,9 @@ async def start_long_polling(dispatcher: Dispatcher) -> None:
                 continue
 
             for update in updates:
-                next_update_offset = max(
-                    next_update_offset, update["update_id"] + 1
-                )
+                next_update_offset = max(next_update_offset, update["update_id"] + 1)
 
-                task = asyncio.create_task(
-                    dispatcher.dispatch(update)
-                )
+                task = asyncio.create_task(dispatcher.dispatch(update))
 
                 pending.add(task)
                 task.add_done_callback(on_done)
@@ -57,6 +53,4 @@ async def start_long_polling(dispatcher: Dispatcher) -> None:
         for task in pending:
             task.cancel()
 
-        await asyncio.gather(
-            *pending, return_exceptions=True
-        )
+        await asyncio.gather(*pending, return_exceptions=True)
