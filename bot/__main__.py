@@ -1,21 +1,23 @@
-from bot import long_polling
+import asyncio
+import logging
+
+from bot import long_polling, telegram_bot_api
 from bot.dispatcher import Dispatcher
 from bot.handlers import get_handlers
 from bot.sqlite_storage import SQLiteStorage
 
 
-def main() -> None:
-    try:
+async def main() -> None:
+    async with telegram_bot_api.session():
         storage = SQLiteStorage()
-
         dispatcher = Dispatcher(storage)
         dispatcher.add_handlers(*get_handlers(storage))
-
-        long_polling.start_long_polling(dispatcher)
-
-    except KeyboardInterrupt:
-        print("\nBye!")
+        await long_polling.start_long_polling(dispatcher)
 
 
 if __name__ == "__main__":
-    main()
+    logging.basicConfig(level=logging.INFO)
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        print("\nBye!")
